@@ -195,6 +195,12 @@ export function isNotFound(err: unknown): boolean {
   return e?.status === 404 || e?.data?.status === 404 || e?.errorCode === 'NOT_FOUND';
 }
 
+/** Apple's side failed (a 5xx reply), which often passes. */
+function isServerError(err: unknown): boolean {
+  const e = err as { errorCode?: string; message?: string };
+  return e?.errorCode === 'SERVER_ERROR' || e?.errorCode === 'SERVICE_UNAVAILABLE' || /^5\d\d$/.test(e?.message ?? '');
+}
+
 export const storefront = () => mk().storefrontId || 'us';
 
 export async function addToLibrary(item: Resource): Promise<void> {
@@ -202,10 +208,16 @@ export async function addToLibrary(item: Resource): Promise<void> {
   await mk().api.music('/v1/me/library', { [`ids[${kind}]`]: item.id }, { fetchOptions: { method: 'POST' } });
 }
 
-/** How the API refers to a playing song: by catalog ID when it has one, else as a library song. */
+/** How the API refers to a song: by catalog ID when it has one, else as a library song. */
 export interface SongRef {
   id: string;
-  type: 'songs' | 'library-songs';
+  type: 'songs' | 'library-songs' | 'music-videos' | 'library-music-videos';
+}
+
+/** For a song in a list; songRef below is for one MusicKit is playing. */
+export function trackRef(track: Resource): SongRef {
+  const catalogId = track.attributes?.playParams?.catalogId;
+  return (catalogId ? { id: catalogId, type: track.type.replace('library-', '') } : { id: track.id, type: track.type }) as SongRef;
 }
 
 export function songRef(item: MediaItem): SongRef {
@@ -235,10 +247,19 @@ export async function setFavorite(song: SongRef, favorite: boolean): Promise<voi
   window.dispatchEvent(new CustomEvent(FAVORITE_CHANGED, { detail: { song, favorite } }));
 }
 
+/** Apple can answer 500 for a playlist made moments ago, so server errors get a few more tries. */
 export async function addToPlaylist(playlist: Resource, song: SongRef): Promise<void> {
-  await mk().api.music(`/v1/me/library/playlists/${playlist.id}/tracks`, {}, {
-    fetchOptions: { method: 'POST', body: JSON.stringify({ data: [song] }) },
-  });
+  for (const wait of [1000, 3000, 6000, 0]) {
+    try {
+      await mk().api.music(`/v1/me/library/playlists/${playlist.id}/tracks`, {}, {
+        fetchOptions: { method: 'POST', body: JSON.stringify({ data: [song] }) },
+      });
+      return;
+    } catch (err) {
+      if (!wait || !isServerError(err)) throw err;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
+  }
 }
 
 /** Creates a playlist in the user's Apple Music library, optionally starting with a song. */
@@ -397,6 +418,7 @@ export function nowPlayingIds(item?: MediaItem): Set<string> {
 export function errorMessage(err: unknown): string {
   if (!err) return 'Something went wrong.';
   if (typeof err === 'string') return err;
+  if (isServerError(err)) return 'Apple Music had a problem. Try again in a moment.';
   const e = err as { message?: string; description?: string; errorCode?: string };
   return (e.message || e.description || e.errorCode || 'Something went wrong.').replace(
     /^Error invoking remote method '[^']+': (Error: )?/,

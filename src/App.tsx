@@ -4,6 +4,7 @@ import { QueuePanel } from './components/QueuePanel';
 import { paneWidths, Resizer } from './components/Resizer';
 import { ErrorScreen, LoadingScreen, SetupScreen, SignInScreen } from './components/Screens';
 import { Sidebar } from './components/Sidebar';
+import { SongMenuProvider } from './components/SongMenu';
 import { ToolbarSlot } from './components/Toolbar';
 import { LibraryProvider } from './library';
 import { initMusicKit, mk, OWN_KEY_SETUP, PLAY_STARTED, preloadMusicKit } from './musickit';
@@ -83,7 +84,9 @@ export function App() {
         <PlayerProvider>
           <LibraryProvider>
             <NavigationProvider>
-              <Shell />
+              <SongMenuProvider>
+                <Shell />
+              </SongMenuProvider>
             </NavigationProvider>
           </LibraryProvider>
         </PlayerProvider>
