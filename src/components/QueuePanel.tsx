@@ -247,18 +247,18 @@ function FavoriteButton({ song }: { song: SongRef }) {
 
 function AddToPlaylistButton({ song, onDone }: { song: SongRef; onDone(message: string): void }) {
   const { playlists } = useLibrary();
-  const [open, setOpen] = useState(false);
-  const [naming, setNaming] = useState(false);
+  const [menu, setMenu] = useState<'closed' | 'list' | 'naming'>('closed');
+  const open = menu !== 'closed';
   const [added, setAdded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const editable = playlists.filter((p) => p.attributes?.canEdit);
 
   useEffect(() => {
-    if (!open) return setNaming(false);
+    if (!open) return;
     const close = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      if (!ref.current?.contains(e.target as Node)) setMenu('closed');
     };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu('closed');
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -276,7 +276,7 @@ function AddToPlaylistButton({ song, onDone }: { song: SongRef; onDone(message: 
   };
 
   const add = async (playlist: Resource) => {
-    setOpen(false);
+    setMenu('closed');
     const name = nameOf(playlist);
     try {
       await addToPlaylist(playlist, song);
@@ -288,22 +288,22 @@ function AddToPlaylistButton({ song, onDone }: { song: SongRef; onDone(message: 
 
   return (
     <div className="menu-anchor" ref={ref}>
-      <button className={`icon-btn ${open ? 'active' : ''}`} title="Add to Playlist" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className={`icon-btn ${open ? 'active' : ''}`} title="Add to Playlist" aria-expanded={open} onClick={() => setMenu(open ? 'closed' : 'list')}>
         {added ? <Check /> : <AddToPlaylist />}
       </button>
       {open && (
         <div className="menu" role="menu">
-          {naming ? (
+          {menu === 'naming' ? (
             <NewPlaylistField
               song={song}
               onCreated={(playlist) => {
-                setOpen(false);
+                setMenu('closed');
                 showAdded(playlist);
               }}
-              onCancel={() => setNaming(false)}
+              onCancel={() => setMenu('list')}
             />
           ) : (
-            <button className="menu-item menu-new" role="menuitem" onClick={() => setNaming(true)}>
+            <button className="menu-item menu-new" role="menuitem" onClick={() => setMenu('naming')}>
               <Add /> New Playlist…
             </button>
           )}

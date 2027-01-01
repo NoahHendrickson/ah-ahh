@@ -4,6 +4,7 @@ import { Artwork } from '../components/Artwork';
 import { Empty, ErrorNote, Spinner } from '../components/Status';
 import { TrackList } from '../components/TrackList';
 import { useAllPages, useAsync } from '../hooks';
+import { useLibrary } from '../library';
 import { addToLibrary, api, formatTotal, isNotFound, playContainer, playSongs, storefront, type Resource } from '../musickit';
 
 /** Apple's descriptions contain light HTML (<br>, <i>); show them as text. */
@@ -24,7 +25,8 @@ export function CollectionView({ item }: { item: Resource }) {
 
   const detail = info.data?.data[0] ?? item;
   // Apple can answer 404 for a playlist that was just created; `item` already has its details.
-  const error = (isLibrary && kind === 'playlists' && isNotFound(info.error) ? undefined : info.error) ?? tracksError;
+  const isNew = useLibrary().created.some((p) => p.id === item.id);
+  const error = (isNew && isNotFound(info.error) ? undefined : info.error) ?? tracksError;
   const a = detail.attributes ?? {};
   const totalMs = tracks.reduce((sum, t) => sum + (t.attributes?.durationInMillis ?? 0), 0);
   const year = a.releaseDate?.slice(0, 4);

@@ -353,42 +353,6 @@ button:disabled {
   margin: -6px -4px -6px 0;
 }
 
-/* Naming a new playlist, in the sidebar or the add-to-playlist menu. */
-.new-playlist-field {
-  display: flex;
-  align-items: center;
-  height: 32px;
-  padding: 0 4px 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-}
-
-.new-playlist-field:focus-within {
-  border-color: rgba(255, 255, 255, 0.35);
-}
-
-.new-playlist-field input {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-}
-
-.new-playlist-field .icon-btn {
-  flex: none;
-  width: 24px;
-  height: 24px;
-}
-
-.new-playlist p {
-  margin: 6px 12px;
-}
-
 .nav-item {
   display: flex;
   align-items: center;
@@ -892,25 +856,23 @@ button:disabled {
 
 /* ---------- Search ---------- */
 
-.search-box {
+/* Pill text fields: search, and naming a new playlist (in the sidebar or the add-to-playlist menu). */
+.search-box,
+.new-playlist-field {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 46px;
-  margin: 4px 0 8px;
-  /* Right padding centres the round clear button in the pill's end cap. */
-  padding: 0 6px 0 18px;
+  border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--surface);
-  color: var(--text-2);
-  border: 1px solid var(--border);
 }
 
-.search-box:focus-within {
+.search-box:focus-within,
+.new-playlist-field:focus-within {
   border-color: rgba(255, 255, 255, 0.35);
 }
 
-.search-box input {
+.search-box input,
+.new-playlist-field input {
   flex: 1;
   min-width: 0;
   border: 0;
@@ -918,7 +880,38 @@ button:disabled {
   background: none;
   color: var(--text);
   font: inherit;
+}
+
+.search-box {
+  gap: 10px;
+  height: 46px;
+  margin: 4px 0 8px;
+  /* Right padding centres the round clear button in the pill's end cap. */
+  padding: 0 6px 0 18px;
+  color: var(--text-2);
+}
+
+.search-box input {
   font-size: 16px;
+}
+
+.new-playlist-field {
+  height: 32px;
+  padding: 0 4px 0 12px;
+}
+
+.new-playlist-field input {
+  padding: 0;
+}
+
+.new-playlist-field .icon-btn {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.new-playlist p {
+  margin: 6px 12px;
 }
 
 /* ---------- Player bar ---------- */

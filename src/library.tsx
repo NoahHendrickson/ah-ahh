@@ -1,8 +1,10 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { all, createPlaylist as create, type Resource, type SongRef } from './musickit';
 
 interface Library {
   playlists: Resource[];
+  /** Made since launch and not in Apple's list yet (it can lag behind). */
+  created: Resource[];
   loading: boolean;
   error?: unknown;
   refresh(): void;
@@ -13,17 +15,17 @@ const LibraryContext = createContext<Library | null>(null);
 
 /** The user's library playlists, shared by the sidebar and the Playlists page. */
 export function LibraryProvider({ children }: { children: ReactNode }) {
-  const [playlists, setPlaylists] = useState<Resource[]>([]);
+  const [listed, setListed] = useState<Resource[]>([]);
+  const [created, setCreated] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>();
-  /** Made since launch: Apple's list can lag behind, so refresh keeps them on top. */
-  const created = useRef<Resource[]>([]);
 
   const refresh = useCallback(() => {
     setLoading(true);
     all('/v1/me/library/playlists', { limit: 100 })
       .then((items) => {
-        setPlaylists([...created.current, ...items.filter((i) => !created.current.some((p) => p.id === i.id))]);
+        setListed(items);
+        setCreated((current) => current.filter((p) => !items.some((i) => i.id === p.id)));
         setError(undefined);
       })
       .catch(setError)
@@ -32,15 +34,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   useEffect(refresh, [refresh]);
 
-  // Listed from Apple's reply rather than a refresh: a new playlist can take a while to show up in the library.
   const createPlaylist = useCallback(async (name: string, song?: SongRef) => {
     const playlist = await create(name, song);
-    created.current.unshift(playlist);
-    setPlaylists((current) => [playlist, ...current]);
+    setCreated((current) => [playlist, ...current]);
     return playlist;
   }, []);
 
-  return <LibraryContext.Provider value={{ playlists, loading, error, refresh, createPlaylist }}>{children}</LibraryContext.Provider>;
+  const value = { playlists: [...created, ...listed], created, loading, error, refresh, createPlaylist };
+  return <LibraryContext.Provider value={value}>{children}</LibraryContext.Provider>;
 }
 
 export function useLibrary(): Library {
