@@ -1,8 +1,10 @@
+import { useDeferredValue, useState } from 'react';
 import { Play, Shuffle } from '../icons';
 import { CardGrid } from '../components/CardGrid';
 import { Empty, ErrorNote, Spinner } from '../components/Status';
 import { TrackList } from '../components/TrackList';
-import { useOnVisible, usePaged } from '../hooks';
+import { Toolbar, SearchField } from '../components/Toolbar';
+import { useLibrarySection, useMatches } from '../hooks';
 import { useLibrary } from '../library';
 import { playSongs, type Resource } from '../musickit';
 
@@ -20,56 +22,75 @@ function shuffled<T>(items: T[]): T[] {
 
 const playable = (items: Resource[]) => items.filter((s) => s.attributes?.playParams);
 
+/** "1,596 songs", or how many of them a search found. */
+function count(n: number | undefined, noun: string, query: string) {
+  if (n === undefined) return undefined;
+  return query ? `${n.toLocaleString()} found` : `${n.toLocaleString()} ${n === 1 ? noun : `${noun}s`}`;
+}
+
+/** What goes under a library list: loading, an error, or why it's empty. */
+function ListStatus({ section, noun }: { section: ReturnType<typeof useLibrarySection>; noun: string }) {
+  const { loading, error, done, query, matches, retry } = section;
+  return (
+    <>
+      {error ? <ErrorNote error={error} onRetry={retry} /> : null}
+      {loading && <Spinner label={query ? 'Searching the rest of your library…' : undefined} />}
+      {done && !matches.length && !error && <Empty>{query ? `No ${noun}s match “${query}”.` : `No ${noun}s in your library yet.`}</Empty>}
+    </>
+  );
+}
+
 export function SongsView() {
-  const { items, loading, error, done, loadMore } = usePaged('/v1/me/library/songs');
-  const sentinel = useOnVisible(() => void loadMore());
+  const section = useLibrarySection('songs');
+  const { input, search, query, matches, visible, sentinel, total } = section;
 
   return (
     <div className="page">
-      <div className="page-header-row">
-        <h1>Songs</h1>
-        <div className="actions">
-          <button className="btn primary" disabled={!items.length} onClick={() => void playSongs(playable(items).slice(0, MAX_QUEUE), 0, false)}>
-            <Play /> Play
-          </button>
-          <button className="btn" disabled={!items.length} onClick={() => void playSongs(shuffled(playable(items)).slice(0, MAX_QUEUE), 0, true)}>
-            <Shuffle /> Shuffle
-          </button>
-        </div>
-      </div>
-      <TrackList tracks={items} showArtwork onPlay={(i) => void playSongs(items.slice(i, i + MAX_QUEUE), 0)} />
-      {error ? <ErrorNote error={error} /> : null}
-      {loading && <Spinner />}
-      {done && !items.length && !error && <Empty>No songs in your library yet.</Empty>}
-      {!done && <div ref={sentinel} className="sentinel" />}
+      <Toolbar title="Songs" subtitle={count(query ? matches.length : total, 'song', query)}>
+        <button className="btn primary" title="Play" disabled={!matches.length} onClick={() => void playSongs(playable(matches).slice(0, MAX_QUEUE), 0, false)}>
+          <Play /> <span>Play</span>
+        </button>
+        <button className="btn" title="Shuffle" disabled={!matches.length} onClick={() => void playSongs(shuffled(playable(matches)).slice(0, MAX_QUEUE), 0, true)}>
+          <Shuffle /> <span>Shuffle</span>
+        </button>
+        <SearchField value={input} onChange={search} placeholder="Search songs" />
+      </Toolbar>
+      <TrackList tracks={visible} showArtwork onPlay={(i) => void playSongs(matches.slice(i, i + MAX_QUEUE), 0)} />
+      <ListStatus section={section} noun="song" />
+      <div ref={sentinel} className="sentinel" />
     </div>
   );
 }
 
 export function AlbumsView() {
-  const { items, loading, error, done, loadMore } = usePaged('/v1/me/library/albums');
-  const sentinel = useOnVisible(() => void loadMore());
+  const section = useLibrarySection('albums');
+  const { input, search, query, matches, visible, sentinel, total } = section;
   return (
     <div className="page">
-      <h1>Albums</h1>
-      <CardGrid items={items} />
-      {error ? <ErrorNote error={error} /> : null}
-      {loading && <Spinner />}
-      {done && !items.length && !error && <Empty>No albums in your library yet.</Empty>}
-      {!done && <div ref={sentinel} className="sentinel" />}
+      <Toolbar title="Albums" subtitle={count(query ? matches.length : total, 'album', query)}>
+        <SearchField value={input} onChange={search} placeholder="Search albums" />
+      </Toolbar>
+      <CardGrid items={visible} />
+      <ListStatus section={section} noun="album" />
+      <div ref={sentinel} className="sentinel" />
     </div>
   );
 }
 
 export function PlaylistsView() {
   const { playlists, loading, error, refresh } = useLibrary();
+  const [input, setInput] = useState('');
+  const query = useDeferredValue(input.trim());
+  const matches = useMatches(playlists, query);
   return (
     <div className="page">
-      <h1>Playlists</h1>
+      <Toolbar title="Playlists" subtitle={count(loading && !playlists.length ? undefined : matches.length, 'playlist', query)}>
+        <SearchField value={input} onChange={setInput} placeholder="Search playlists" />
+      </Toolbar>
       {loading && !playlists.length && <Spinner />}
       {error ? <ErrorNote error={error} onRetry={refresh} /> : null}
-      {!loading && !error && !playlists.length && <Empty>No playlists yet.</Empty>}
-      <CardGrid items={playlists} />
+      {!loading && !error && !matches.length && <Empty>{query ? `No playlists match “${query}”.` : 'No playlists yet.'}</Empty>}
+      <CardGrid items={matches} />
     </div>
   );
 }

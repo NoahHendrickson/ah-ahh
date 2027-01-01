@@ -25,7 +25,7 @@ app.userAgentFallback = app.userAgentFallback.replace(new RegExp(` (Electron|${a
 
 if (!app.requestSingleInstanceLock()) app.quit();
 
-// The UI is dark-only; this also makes the frosted glass material dark on both platforms.
+// The UI is dark-only.
 nativeTheme.themeSource = 'dark';
 
 let win = null;
@@ -105,34 +105,20 @@ function installWebContentPolicy() {
   session.defaultSession.setPermissionCheckHandler(permitted);
 }
 
-/** Turns the frosted-glass window background on/off (the page's CSS supplies the tint on top). */
-function applyGlass(window, enabled) {
-  if (process.platform === 'darwin') window.setVibrancy(enabled ? 'under-window' : null);
-  else if (process.platform === 'win32') window.setBackgroundMaterial(enabled ? 'acrylic' : 'none');
-}
-
 function createWindow() {
   const isMac = process.platform === 'darwin';
-  // When glass is possible, keep the window itself transparent so it can be toggled live;
-  // with glass off, the page paints a solid background instead.
-  const canGlass = prefs.glassSupported();
   win = new BrowserWindow({
     width: 1280,
     height: 820,
     minWidth: 920,
     minHeight: 600,
-    backgroundColor: canGlass ? '#00000000' : '#0e0e11',
+    backgroundColor: '#222225',
     title: 'ah ahh',
     icon: path.join(__dirname, 'icon.png'),
     titleBarStyle: 'hidden',
     ...(isMac
-      ? {
-          trafficLightPosition: { x: 18, y: 18 },
-          visualEffectState: 'active',
-          // Required for a see-through background; without it old frames smear ("ghosting").
-          transparent: canGlass,
-        }
-      : { titleBarOverlay: { color: canGlass ? '#00000000' : '#141418', symbolColor: '#e8e8ea', height: 48 } }),
+      ? { trafficLightPosition: { x: 18, y: 18 } }
+      : { titleBarOverlay: { color: '#222225', symbolColor: '#e8e8ea', height: 48 } }),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -141,7 +127,6 @@ function createWindow() {
     },
   });
 
-  if (canGlass && prefs.get().glass) applyGlass(win, true);
   win.loadURL(DEV_URL || `${ORIGIN}/`);
   win.on('closed', () => (win = null));
 }
@@ -158,17 +143,6 @@ ipcMain.handle('app:info', () => ({
 }));
 
 ipcMain.handle('profile:get', () => profile.read());
-const currentPrefs = () => ({ ...prefs.get(), glassSupported: prefs.glassSupported() });
-ipcMain.handle('prefs:get', currentPrefs);
-ipcMain.on('prefs:get-sync', (event) => {
-  event.returnValue = currentPrefs();
-});
-ipcMain.handle('prefs:set', (_event, patch) => {
-  const before = prefs.get().glass;
-  const next = prefs.set(patch);
-  if (win && prefs.glassSupported() && next.glass !== before) applyGlass(win, next.glass);
-  return { ...next, glassSupported: prefs.glassSupported() };
-});
 ipcMain.on('nowplaying', (_event, state) => {
   nowPlaying = state;
   server?.publish(state);

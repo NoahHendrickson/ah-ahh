@@ -8,7 +8,7 @@ it's playing. ah ahh plays the same Apple Music catalog through MusicKit JS and 
 inside Electron (the same approach as Cider), which Windows doesn't treat as protected
 playback.
 
-**Features:** your library (songs, albums, playlists), full Apple Music search, artist
+**Features:** your library (songs, albums, playlists) with instant search, full Apple Music search, artist
 pages, play/shuffle/repeat/queue, "Play next", add to library, new playlists, Windows media keys and the
 media flyout, and a live **"Now Playing" overlay for OBS**.
 

@@ -1,4 +1,4 @@
-import { Add, AddToPlaylist, Check, Close, Favorite, Grip, Repeat, RepeatOne, Shuffle } from '../icons';
+import { Add, AddToPlaylist, Check, Close, Favorite, Grip, Queue, Repeat, RepeatOne, Shuffle } from '../icons';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { artMesh } from '../artMesh';
@@ -134,27 +134,46 @@ export function QueuePanel({ open }: { open: boolean }) {
   return (
     <aside className={`queue ${open ? 'open' : ''}`} inert={!open} aria-hidden={!open}>
       <div className="queue-inner">
-        {item ? <NowPlayingCard key={item.id} item={item} playing={isPlaying} visible={open} /> : <p className="muted">Nothing playing</p>}
-        <h3>Queue</h3>
-        {upcoming.length === 0 && <p className="muted">Your queue is empty.</p>}
-        <div className={`queue-list ${drag ? 'reordering' : ''}`}>
-          {upcoming.map((entry, i) => (
-            <QueueRow
-              key={keys[i]}
-              title={itemTitle(entry)}
-              artist={itemArtist(entry)}
-              art={itemArtwork(entry, 72)}
-              order={i}
-              lifted={drag?.from === i}
-              shift={drag && i !== drag.from ? (i > drag.from && i <= drag.to ? -1 : i < drag.from && i >= drag.to ? 1 : 0) : 0}
-              onClick={() => void mk().changeToMediaAtIndex(start + i)}
-              onRemove={() => removeFromQueue(start + i)}
-              onPointerDown={(e) => startDrag(e, i)}
-            />
-          ))}
-        </div>
+        {item && <NowPlayingCard key={item.id} item={item} playing={isPlaying} visible={open} />}
+        {upcoming.length > 0 ? (
+          <>
+            <h3>Queue</h3>
+            <div className={`queue-list ${drag ? 'reordering' : ''}`}>
+              {upcoming.map((entry, i) => (
+                <QueueRow
+                  key={keys[i]}
+                  title={itemTitle(entry)}
+                  artist={itemArtist(entry)}
+                  art={itemArtwork(entry, 72)}
+                  order={i}
+                  lifted={drag?.from === i}
+                  shift={drag && i !== drag.from ? (i > drag.from && i <= drag.to ? -1 : i < drag.from && i >= drag.to ? 1 : 0) : 0}
+                  onClick={() => void mk().changeToMediaAtIndex(start + i)}
+                  onRemove={() => removeFromQueue(start + i)}
+                  onPointerDown={(e) => startDrag(e, i)}
+                />
+              ))}
+            </div>
+          </>
+        ) : item ? (
+          <EmptyQueue title="Nothing up next" hint="Use Play next on any song to add it here." />
+        ) : (
+          <EmptyQueue title="Nothing playing" hint="Play a song to start your queue." />
+        )}
       </div>
     </aside>
+  );
+}
+
+function EmptyQueue({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div className="queue-empty">
+      <div className="empty-icon">
+        <Queue />
+      </div>
+      <strong>{title}</strong>
+      <p>{hint}</p>
+    </div>
   );
 }
 
