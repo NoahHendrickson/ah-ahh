@@ -19,13 +19,29 @@ export function TrackList({ tracks, onPlay, showArtwork = false, showAlbum = tru
   latestOnPlay.current = onPlay;
   const play = useCallback((index: number) => latestOnPlay.current(index), []);
 
+  if (!tracks.length) return null;
+  // Keyed by song, not position, so rows that stay while a list is filtered aren't rebuilt.
+  const seen = new Map<string, number>();
+  const key = (id: string) => {
+    const n = seen.get(id) ?? 0;
+    seen.set(id, n + 1);
+    return `${id}:${n}`;
+  };
+
   return (
     <div className={`tracks ${showAlbum ? '' : 'no-album'}`}>
+      <div className="track-head">
+        <span>{showArtwork ? '' : '#'}</span>
+        <span>Title</span>
+        {showAlbum && <span className="track-album">Album</span>}
+        <span />
+        <span className="track-time">Time</span>
+      </div>
       {tracks.map((track, index) => {
         const current = playingIds.has(track.id) || playingIds.has(track.attributes?.playParams?.catalogId ?? '');
         return (
           <TrackRow
-            key={`${track.id}:${index}`}
+            key={key(track.id)}
             track={track}
             index={index}
             number={showArtwork ? undefined : track.attributes?.trackNumber ?? index + 1}
@@ -69,7 +85,7 @@ const TrackRow = memo(function TrackRow({ track, index, number, current, playing
           <span className="track-number">{playing ? <Bars /> : number}</span>
         ) : (
           <div className="track-thumb">
-            <Artwork artwork={a.artwork} size={36} />
+            <Artwork artwork={a.artwork} size={32} />
             {playing && (
               <div className="thumb-overlay">
                 <Bars />

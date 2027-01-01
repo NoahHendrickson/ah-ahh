@@ -63,7 +63,7 @@ export function Sidebar() {
         {playlists.map((p) => (
           <button
             key={p.id}
-            className={`nav-item playlist ${route.view === 'collection' && route.item.id === p.id ? 'active' : ''}`}
+            className={`nav-item ${route.view === 'collection' && route.item.id === p.id ? 'active' : ''}`}
             onClick={() => navigate({ view: 'collection', item: p })}
             title={p.attributes?.name}
           >
@@ -72,7 +72,7 @@ export function Sidebar() {
         ))}
       </div>
       <div className="sidebar-bottom">
-        {item({ view: 'profile' }, <Avatar profile={profile} size={22} />, profile?.name ?? 'Profile')}
+        {item({ view: 'profile' }, <Avatar profile={profile} size={20} />, profile?.name ?? 'Profile')}
         {updateReady && (
           <button className="update-btn" title="Restart to update" onClick={() => void window.ahahh!.installUpdate()}>
             <Download />

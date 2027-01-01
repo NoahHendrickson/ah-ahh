@@ -13,13 +13,6 @@ interface AhAhhProfile {
   photo: string | null;
 }
 
-interface AhAhhPrefs {
-  glass: boolean;
-  /** 0–1: how dark/opaque the tint over the frosted glass is. */
-  glassTint: number;
-  glassSupported: boolean;
-}
-
 interface AhAhhRemotePairing {
   enabled: boolean;
   /** Set when the remote server couldn't start (e.g. the port is taken). */
@@ -58,8 +51,6 @@ type AhAhhUpdateStatus = 'idle' | 'checking' | 'latest' | 'downloading' | 'ready
 
 interface AhAhhBridge {
   platform: string;
-  /** Prefs as they were when the page loaded (read synchronously by the preload). */
-  prefs?: AhAhhPrefs;
   getDeveloperToken(): Promise<string | null>;
   /** Whether you saved your own MusicKit key, and the state of the token release builds ship with. */
   getKeyStatus(): Promise<{ ownKey: boolean; builtIn: 'valid' | 'expired' | 'none' }>;
@@ -67,8 +58,6 @@ interface AhAhhBridge {
   resetCredentials(): Promise<void>;
   getInfo(): Promise<AhAhhInfo>;
   getProfile(): Promise<AhAhhProfile>;
-  getPrefs(): Promise<AhAhhPrefs>;
-  setPrefs(patch: Partial<Pick<AhAhhPrefs, 'glass' | 'glassTint'>>): Promise<AhAhhPrefs>;
   publishNowPlaying(state: Record<string, unknown>): void;
   getUpdateStatus(): Promise<AhAhhUpdateStatus>;
   /** Returns an unsubscribe function. */

@@ -1,4 +1,4 @@
-import { Next, Pause, Play, Previous, Queue, Repeat, RepeatOne, Shuffle, VolumeHigh, VolumeLow, VolumeMute } from '../icons';
+import { Next, Pause, Play, Previous, Queue, Repeat, RepeatOne, Shuffle, Songs, VolumeHigh, VolumeLow, VolumeMute } from '../icons';
 import { useState } from 'react';
 import { cycleRepeat, formatTime, mk, RepeatMode, toggleShuffle } from '../musickit';
 import { itemArtist, itemArtwork, itemTitle, usePlaybackTime, usePlayer, useVolume } from '../player';
@@ -6,7 +6,7 @@ import { itemArtist, itemArtwork, itemTitle, usePlaybackTime, usePlayer, useVolu
 export function PlayerBar({ queueOpen, onToggleQueue }: { queueOpen: boolean; onToggleQueue(): void }) {
   const { item, isPlaying, shuffle, repeat } = usePlayer();
   const music = mk();
-  const art = itemArtwork(item, 112);
+  const art = itemArtwork(item, 96);
 
   return (
     <footer className="player">
@@ -14,7 +14,7 @@ export function PlayerBar({ queueOpen, onToggleQueue }: { queueOpen: boolean; on
       <div key={item?.id} className="player-now swap">
         {item ? (
           <>
-            <div className="artwork" style={{ width: 56, height: 56 }}>
+            <div className="artwork" style={{ width: 48, height: 48 }}>
               {art && <img src={art} alt="" draggable={false} />}
             </div>
             <div className="player-meta">
@@ -23,7 +23,15 @@ export function PlayerBar({ queueOpen, onToggleQueue }: { queueOpen: boolean; on
             </div>
           </>
         ) : (
-          <div className="player-meta muted">Nothing playing</div>
+          <>
+            <div className="empty-icon">
+              <Songs />
+            </div>
+            <div className="player-meta">
+              <div className="player-title">Nothing playing</div>
+              <div className="player-artist">Pick a song to start</div>
+            </div>
+          </>
         )}
       </div>
 

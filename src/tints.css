@@ -1,0 +1,272 @@
+/*
+ * Button colours (src/tint.ts). The first nine are the dark tints from Cinnabars' glass-tints.css,
+ * which come from the same Liquid Glass kit. data-tint is on the root for the picked one, and on each
+ * swatch in Settings.
+ */
+:root,
+[data-tint='sky'] {
+  --tint: #275d9b;
+  --on-tint: #ffffff;
+  --tint-soft: #b2ffff;
+  --tint-tight: #64b8f2;
+  --tint-glow: #35a6ff;
+  --tint-wide: #437abd;
+  --tint-side: #000618;
+  --accent: #8cc8ff;
+}
+
+[data-tint='blue'] {
+  --tint: #1c3f90;
+  --on-tint: #d4e3fc;
+  --tint-soft: #6a8de2;
+  --tint-tight: #3e66ca;
+  --tint-glow: #2359dd;
+  --tint-wide: #2a4ba0;
+  --tint-side: #000024;
+  --accent: #8fb2ff;
+}
+
+[data-tint='purple'] {
+  --tint: #5b3aa6;
+  --on-tint: #ebe7f4;
+  --tint-soft: #dfb6ff;
+  --tint-tight: #9c6ff2;
+  --tint-glow: #8249ff;
+  --tint-wide: #6c48bd;
+  --tint-side: #070016;
+  --accent: #c3a6ff;
+}
+
+[data-tint='pink'] {
+  --tint: #a3316f;
+  --on-tint: #f4e6ee;
+  --tint-soft: #ffbeff;
+  --tint-tight: #f66dbc;
+  --tint-glow: #ff40ac;
+  --tint-wide: #ba3f82;
+  --tint-side: #17000c;
+  --accent: #ff9ccb;
+}
+
+[data-tint='red'] {
+  --tint: #a32e33;
+  --on-tint: #f4e6e7;
+  --tint-soft: #ffaeb5;
+  --tint-tight: #f4656c;
+  --tint-glow: #ff3d46;
+  --tint-wide: #ba3c41;
+  --tint-side: #170001;
+  --accent: #ff9a98;
+}
+
+[data-tint='orange'] {
+  --tint: #a85a1c;
+  --on-tint: #f5ebe4;
+  --tint-soft: #fff4a9;
+  --tint-tight: #ffaa58;
+  --tint-glow: #ff962b;
+  --tint-wide: #c16d2a;
+  --tint-side: #1c0c00;
+  --accent: #ffb870;
+}
+
+[data-tint='green'] {
+  --tint: #1e7547;
+  --on-tint: #e4eee9;
+  --tint-soft: #a8e8d4;
+  --tint-tight: #59bc8d;
+  --tint-glow: #2dc474;
+  --tint-wide: #2c8a58;
+  --tint-side: #001108;
+  --accent: #7fdda6;
+}
+
+[data-tint='teal'] {
+  --tint: #136c76;
+  --on-tint: #e3edef;
+  --tint-soft: #95e6ea;
+  --tint-tight: #4bb6c0;
+  --tint-glow: #22bcce;
+  --tint-wide: #21818c;
+  --tint-side: #001214;
+  --accent: #7cd9e2;
+}
+
+[data-tint='graphite'] {
+  --tint: #68686e;
+  --on-tint: #ffffff;
+  --tint-soft: #b9b9c0;
+  --tint-tight: #8d8d94;
+  --tint-glow: #777780;
+  --tint-wide: #76767c;
+  --tint-side: #000001;
+  --accent: #d6d6db;
+}
+
+:root,
+[data-tint] {
+  --tint-hover: color-mix(in srgb, var(--tint) 90%, white);
+  --glass-tinted:
+    -0.5px 0 var(--tint-side), 0.5px 0 var(--tint-side),
+    inset 0 1.1px 1px -0.6px var(--tint-soft), inset 0 -1.1px 1px -0.6px var(--tint-soft),
+    inset 0 6.5px 1px -6px var(--tint-tight), inset 0 -6.5px 1px -6px var(--tint-tight),
+    inset 0 6px 4px -6px var(--tint-glow), inset 0 -6px 4px -6px var(--tint-glow),
+    inset 0 14px 10.67px -14px var(--tint-wide), inset 0 -14px 10.67px -14px var(--tint-wide);
+}
+
+/*
+ * Neons and greens: ours, not the kit's. They use the kit's edge light above, with its shades worked
+ * out from one brighter version of the fill (--tint-glow). The fills stop short of full neon, or the
+ * edges wouldn't show against them.
+ */
+[data-tint='yellow'] {
+  --tint: #dcb400;
+  --tint-glow: #ffe81f;
+  --on-tint: #1f1b00;
+  --accent: #ffe81f;
+}
+
+[data-tint='lime'] {
+  --tint: #82c800;
+  --tint-glow: #b4ff1f;
+  --on-tint: #142000;
+  --accent: #b4ff1f;
+}
+
+[data-tint='mint'] {
+  --tint: #00c274;
+  --tint-glow: #1fffa0;
+  --on-tint: #002114;
+  --accent: #1fffa0;
+}
+
+[data-tint='cyan'] {
+  --tint: #00aed2;
+  --tint-glow: #1fe5ff;
+  --on-tint: #001d22;
+  --accent: #1fe5ff;
+}
+
+[data-tint='violet'] {
+  --tint: #6a18e0;
+  --tint-glow: #a560ff;
+  --on-tint: #ffffff;
+  --accent: #bd94ff;
+}
+
+[data-tint='magenta'] {
+  --tint: #d40fa8;
+  --tint-glow: #ff4fd9;
+  --on-tint: #ffffff;
+  --accent: #ff75e0;
+}
+
+[data-tint='forest'] {
+  --tint: #14532d;
+  --tint-glow: #2f9e5b;
+  --on-tint: #ffffff;
+  --accent: #7fd6a0;
+}
+
+[data-tint='pine'] {
+  --tint: #0f4f45;
+  --tint-glow: #2a9d86;
+  --on-tint: #ffffff;
+  --accent: #7fd8c6;
+}
+
+[data-tint='moss'] {
+  --tint: #4a5a1e;
+  --tint-glow: #8ba53a;
+  --on-tint: #ffffff;
+  --accent: #c3d982;
+}
+
+[data-tint='olive'] {
+  --tint: #5f5f14;
+  --tint-glow: #b0b032;
+  --on-tint: #ffffff;
+  --accent: #d8d87a;
+}
+
+[data-tint='sage'] {
+  --tint: #5a7a64;
+  --tint-glow: #a5cfb0;
+  --on-tint: #ffffff;
+  --accent: #bfe0c8;
+}
+
+[data-tint='emerald'] {
+  --tint: #047a4b;
+  --tint-glow: #18d98a;
+  --on-tint: #ffffff;
+  --accent: #5ee9b0;
+}
+
+[data-tint='jade'] {
+  --tint: #0a8060;
+  --tint-glow: #3fe0b4;
+  --on-tint: #ffffff;
+  --accent: #74ecca;
+}
+
+[data-tint='fern'] {
+  --tint: #3f7d2a;
+  --tint-glow: #84d65c;
+  --on-tint: #ffffff;
+  --accent: #a8e88a;
+}
+
+[data-tint='seafoam'] {
+  --tint: #2bb99a;
+  --tint-glow: #7dffe0;
+  --on-tint: #08210c;
+  --accent: #8cffe3;
+}
+
+[data-tint='neon-green'] {
+  --tint: #12c22e;
+  --tint-glow: #39ff5a;
+  --on-tint: #08210c;
+  --accent: #4dff6b;
+}
+
+[data-tint='apple'] {
+  --tint: #4fae14;
+  --tint-glow: #9bf23a;
+  --on-tint: #08210c;
+  --accent: #a6f550;
+}
+
+[data-tint='chartreuse'] {
+  --tint: #a3c400;
+  --tint-glow: #e2ff2e;
+  --on-tint: #1a2000;
+  --accent: #e2ff2e;
+}
+
+:is(
+  [data-tint='yellow'],
+  [data-tint='lime'],
+  [data-tint='mint'],
+  [data-tint='cyan'],
+  [data-tint='violet'],
+  [data-tint='magenta'],
+  [data-tint='forest'],
+  [data-tint='pine'],
+  [data-tint='moss'],
+  [data-tint='olive'],
+  [data-tint='sage'],
+  [data-tint='emerald'],
+  [data-tint='jade'],
+  [data-tint='fern'],
+  [data-tint='seafoam'],
+  [data-tint='neon-green'],
+  [data-tint='apple'],
+  [data-tint='chartreuse']
+) {
+  --tint-soft: color-mix(in srgb, var(--tint-glow) 65%, white);
+  --tint-tight: color-mix(in srgb, var(--tint-glow) 85%, white);
+  --tint-wide: color-mix(in srgb, var(--tint) 85%, var(--tint-glow));
+  --tint-side: color-mix(in srgb, var(--tint) 20%, black);
+}

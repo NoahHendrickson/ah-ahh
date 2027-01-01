@@ -1,7 +1,7 @@
-import { Close, Search as SearchIcon } from '../icons';
 import { useEffect, useState } from 'react';
 import { Shelf } from '../components/CardGrid';
 import { Empty, ErrorNote, Spinner } from '../components/Status';
+import { SearchField, Toolbar } from '../components/Toolbar';
 import { TrackList } from '../components/TrackList';
 import { useAsync } from '../hooks';
 import { api, playSongs, storefront, type Resource } from '../musickit';
@@ -38,15 +38,9 @@ export function SearchView() {
 
   return (
     <div className="page">
-      <div className="search-box">
-        <SearchIcon />
-        <input autoFocus placeholder="Artists, songs, albums, playlists…" value={input} onChange={(e) => setInput(e.target.value)} />
-        {input && (
-          <button className="icon-btn" title="Clear" onClick={() => setInput('')}>
-            <Close />
-          </button>
-        )}
-      </div>
+      <Toolbar title="Search" subtitle="Apple Music">
+        <SearchField autoFocus value={input} onChange={setInput} placeholder="Artists, songs, albums, playlists…" />
+      </Toolbar>
 
       {!term && <Empty>Search all of Apple Music.</Empty>}
       {term && loading && !data && <Spinner />}

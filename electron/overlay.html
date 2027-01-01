@@ -27,54 +27,46 @@
       .stage.right {
         justify-content: flex-end;
       }
+      /*
+       * The app's liquid glass (styles.css), at this card's size, tinted with a colour from the artwork
+       * (setColor below): a fill, and light along its edges in paler shades of the same colour, each pair
+       * of inner shadows tighter and brighter than the last.
+       */
       .card {
-        position: relative;
+        --fill: 60, 59, 62;
+        --glow: 120, 119, 124;
+        --light: 200, 199, 204;
+        --small-rim:
+          inset 0 1.1px 1px -0.6px rgba(255, 255, 255, 0.55), inset 0 -1.1px 1px -0.6px rgba(255, 255, 255, 0.55);
         display: flex;
         align-items: center;
         gap: 16px;
         width: 520px;
         max-width: calc(100vw - 32px);
-        padding: 14px 18px 14px 14px;
-        border-radius: 18px;
-        background: #fff;
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
-        color: #111;
-        overflow: hidden;
-        transition: opacity 400ms ease, transform 400ms ease;
+        padding: 14px 20px 14px 14px;
+        border-radius: 24px;
+        background: rgb(var(--fill));
+        box-shadow:
+          0 0 0 0.5px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.28),
+          inset 0 1.5px 1px -0.5px rgb(var(--light)), inset 0 -1.5px 1px -0.5px rgb(var(--light)),
+          inset 0 9px 3px -8px rgba(var(--light), 0.6), inset 0 -9px 3px -8px rgba(var(--light), 0.6),
+          inset 0 0 22px 2px rgba(var(--glow), 0.75);
+        color: #fff;
+        transition: opacity 400ms ease, transform 400ms ease, background-color 400ms ease;
       }
       .card.hidden {
         opacity: 0;
         transform: translateY(12px);
       }
-      .backdrop {
-        position: absolute;
-        inset: -100px;
-        background-size: cover;
-        background-position: center;
-        filter: blur(50px) saturate(1.8);
-        z-index: 0;
-      }
-      /* White frost over the blurred artwork. */
-      .card::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: rgba(255, 255, 255, 0.18);
-        z-index: 0;
-      }
       .art {
-        position: relative;
-        z-index: 1;
         flex: none;
         width: 76px;
         height: 76px;
-        border-radius: 10px;
+        border-radius: 12px;
         background: #26262d center / cover;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), var(--small-rim);
       }
       .meta {
-        position: relative;
-        z-index: 1;
         min-width: 0;
         flex: 1;
       }
@@ -91,35 +83,36 @@
       }
       .artist {
         font-size: 19px;
-        color: rgba(0, 0, 0, 0.62);
+        color: rgba(255, 255, 255, 0.8);
         margin-top: 2px;
       }
       .progress {
         margin-top: 10px;
-        height: 4px;
-        border-radius: 2px;
-        background: rgba(0, 0, 0, 0.12);
+        height: 8px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.2);
+        box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.2), var(--small-rim);
         overflow: hidden;
       }
       .progress > div {
         height: 100%;
         width: 0;
-        background: #111;
-        border-radius: 2px;
-      }
-      /* Dark artwork: light text. */
-      .card.dark {
-        color: #fff;
-        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
-      }
-      .card.dark .artist {
-        color: rgba(255, 255, 255, 0.75);
-      }
-      .card.dark .progress {
-        background: rgba(255, 255, 255, 0.25);
-      }
-      .card.dark .progress > div {
+        border-radius: 999px;
         background: #fff;
+        box-shadow: var(--small-rim);
+      }
+      /* A light colour: dark text. */
+      .card.light {
+        color: #111;
+      }
+      .card.light .artist {
+        color: rgba(0, 0, 0, 0.68);
+      }
+      .card.light .progress {
+        background: rgba(0, 0, 0, 0.16);
+      }
+      .card.light .progress > div {
+        background: #2b2a2c;
       }
       .no-progress .progress {
         display: none;
@@ -129,7 +122,6 @@
   <body>
     <div class="stage" id="stage">
       <div class="card hidden" id="card">
-        <div class="backdrop" id="backdrop"></div>
         <div class="art" id="art"></div>
         <div class="meta">
           <div class="title" id="title"></div>
@@ -153,28 +145,66 @@
         if (!state.title) return;
         $('title').textContent = state.title;
         $('artist').textContent = state.artist || '';
-        const art = state.artwork ? `url("${state.artwork}")` : 'none';
-        $('art').style.backgroundImage = art;
-        $('backdrop').style.backgroundImage = art;
-        if (state.artwork !== lastArtwork) setTone((lastArtwork = state.artwork));
+        $('art').style.backgroundImage = state.artwork ? `url("${state.artwork}")` : 'none';
+        if (state.artwork !== lastArtwork) setColor((lastArtwork = state.artwork));
       }
 
-      // Picks light or dark text from the average colour of the artwork's middle band
-      // (the part the wide card shows).
       let lastArtwork;
-      function setTone(url) {
-        $('card').classList.remove('dark');
-        if (!url) return;
+      function setColor(url) {
+        if (!url) return tint([60, 59, 62]);
         const img = new Image();
         img.crossOrigin = 'anonymous';
         img.onload = () => {
           if (url !== lastArtwork) return;
           const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-          ctx.drawImage(img, 0, img.height * 0.3, img.width, img.height * 0.4, 0, 0, 1, 1);
-          const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-          $('card').classList.toggle('dark', 0.2126 * r + 0.7152 * g + 0.0722 * b < 140);
+          ctx.drawImage(img, 0, 0, 40, 40);
+          tint(mainColor(ctx.getImageData(0, 0, 40, 40).data));
         };
         img.src = url;
+      }
+
+      // The artwork's strongest colour: the hue with the most colourfulness across all its pixels,
+      // averaged. Near-grey artwork gives its average grey.
+      function mainColor(data) {
+        const hues = Array.from({ length: 24 }, () => [0, 0, 0, 0]);
+        const all = [0, 0, 0, 0];
+        const add = (sum, rgb, weight) => {
+          rgb.forEach((v, i) => (sum[i] += v * weight));
+          sum[3] += weight;
+        };
+        for (let i = 0; i < data.length; i += 4) {
+          const rgb = [data[i], data[i + 1], data[i + 2]];
+          const [r, g, b] = rgb;
+          const max = Math.max(r, g, b);
+          const chroma = max - Math.min(r, g, b);
+          add(all, rgb, 1);
+          if (chroma < 24) continue;
+          const hue = max === r ? (g - b) / chroma + 6 : max === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4;
+          add(hues[Math.floor(hue * 4) % 24], rgb, chroma);
+        }
+        const best = hues.reduce((a, b) => (b[3] > a[3] ? b : a));
+        // Under about 1.5% of full colour over the whole cover: call it grey.
+        const sum = best[3] > all[3] * 4 ? best : all;
+        return sum.slice(0, 3).map((v) => v / sum[3]);
+      }
+
+      const luminance = (rgb) =>
+        rgb.map((v) => (v / 255) ** 2.2).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const mix = (rgb, to, amount) => rgb.map((v) => v + (to - v) * amount);
+
+      // Light colours get dark text. Either way the fill is kept dark enough for the text to read and
+      // the lit edges to show.
+      function tint(color) {
+        const light = luminance(color) > 0.42;
+        const limit = light ? 0.6 : 0.14;
+        const scale = Math.min(1, (limit / luminance(color)) ** (1 / 2.2));
+        const fill = mix(color, 0, 1 - scale);
+        const card = $('card');
+        card.classList.toggle('light', light);
+        const set = (name, rgb) => card.style.setProperty(name, rgb.map(Math.round).join(', '));
+        set('--fill', fill);
+        set('--glow', mix(fill, 255, light ? 0.35 : 0.22));
+        set('--light', mix(fill, 255, light ? 0.8 : 0.55));
       }
 
       function tick() {

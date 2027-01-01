@@ -45,6 +45,8 @@ export interface Resource {
 export interface Page {
   data: Resource[];
   next?: string;
+  /** Library endpoints: how many items there are in all. */
+  meta?: { total?: number };
 }
 
 export interface MediaItem {

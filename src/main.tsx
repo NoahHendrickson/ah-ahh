@@ -1,11 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
-import { applyAppearance } from './appearance';
+import { applyTint, savedTint } from './tint';
+import './tints.css';
 import './styles.css';
 
-// Prefs arrive synchronously with the preload bridge, so glass is applied before first paint.
-if (window.ahahh?.prefs) applyAppearance(window.ahahh.prefs);
+applyTint(savedTint());
 
 // Scrollbars only show while scrolling: tag the scrolling element briefly.
 const scrollTimers = new WeakMap<Element, number>();

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type DependencyList } from 'react';
-import { page, type Resource } from './musickit';
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type DependencyList } from 'react';
+import { api, page, type Page, type Resource } from './musickit';
 
 export interface AsyncState<T> {
   data?: T;
@@ -30,6 +30,7 @@ export function usePaged(path: string, pageSize = 100) {
   const [next, setNext] = useState<string | null | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<unknown>();
+  const [total, setTotal] = useState<number>();
   const busy = useRef(false);
 
   const loadMore = useCallback(async () => {
@@ -40,6 +41,7 @@ export function usePaged(path: string, pageSize = 100) {
       const result = next ? await page(next) : await page(path, { limit: pageSize });
       setItems((prev) => [...prev, ...result.data]);
       setNext(result.next ?? null);
+      setTotal((t) => result.meta?.total ?? t);
     } catch (err) {
       setError(err);
       setNext(null);
@@ -53,7 +55,103 @@ export function usePaged(path: string, pageSize = 100) {
     if (next === undefined) void loadMore();
   }, [next, loadMore]);
 
-  return { items, loading, error, done: next === null, loadMore };
+  /** Starts over from the first page (after an error). */
+  const retry = useCallback(() => {
+    setItems([]);
+    setError(undefined);
+    setNext(undefined);
+  }, []);
+
+  return { items, total, loading, error, done: next === null, loadMore, retry };
+}
+
+/** For comparing text: ignores case and accents ("beyonce" finds "Beyoncé"). */
+const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** The items whose name, artist or album contain every word of `query`, in any order. */
+export function useMatches(items: Resource[], query: string): Resource[] {
+  const index = useMemo(
+    () => items.map((item) => fold([item.attributes?.name, item.attributes?.artistName, item.attributes?.albumName].join(' '))),
+    [items],
+  );
+  return useMemo(() => {
+    const words = fold(query).split(/\s+/).filter(Boolean);
+    return words.length ? items.filter((_, i) => words.every((word) => index[i].includes(word))) : items;
+  }, [items, index, query]);
+}
+
+/** How many matches are added to the page at a time. */
+const SHOWN = 100;
+
+/**
+ * A library section (songs or albums) that loads as the user scrolls and can be searched. What has
+ * loaded is searched right here, as they type. Loading a big library takes Apple a while, so until it
+ * all has, Apple's own library search fills in matches from the rest of it.
+ */
+export function useLibrarySection(kind: 'songs' | 'albums') {
+  const { items, total, loading, error, done, loadMore, retry } = usePaged(`/v1/me/library/${kind}`);
+  const [input, setInput] = useState('');
+  // Typing stays smooth: the list catches up when there's time.
+  const query = useDeferredValue(input.trim());
+  const [shown, setShown] = useState(SHOWN);
+
+  // A search needs the whole library, so keep loading pages until it's all here.
+  useEffect(() => {
+    if (query && !done) void loadMore();
+  }, [query, done, loadMore]);
+
+  const [remote, setRemote] = useState<Resource[]>([]);
+  useEffect(() => {
+    setRemote([]);
+    if (!query || done) return;
+    let alive = true;
+    const timer = setTimeout(() => {
+      const type = `library-${kind}`;
+      api<{ results: Record<string, Page | undefined> }>('/v1/me/library/search', { term: query, types: type, limit: 25 })
+        .then((r) => alive && setRemote(r.results[type]?.data ?? []))
+        // The pages loading in the background will still find everything.
+        .catch(() => {});
+    }, 250);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [query, done, kind]);
+
+  const everything = useMemo(() => {
+    if (!remote.length) return items;
+    const loaded = new Set(items.map((item) => item.id));
+    return [...items, ...remote.filter((item) => !loaded.has(item.id))];
+  }, [items, remote]);
+  const matches = useMatches(everything, query);
+
+  const sentinel = useOnVisible(() => {
+    if (shown < matches.length) setShown(shown + SHOWN);
+    else void loadMore();
+  });
+
+  const search = (value: string) => {
+    setInput(value);
+    setShown(SHOWN);
+    sentinel.current?.closest('.main')?.scrollTo({ top: 0 });
+  };
+
+  return {
+    input,
+    search,
+    query,
+    /** Everything that matches the search (or all that has loaded), for playing. */
+    matches,
+    /** The part of `matches` to render; more is added as `sentinel` scrolls into view. */
+    visible: useMemo(() => matches.slice(0, shown), [matches, shown]),
+    sentinel,
+    total,
+    // Steady through a search, rather than blinking off between pages.
+    loading: loading || (!!query && !done),
+    error,
+    done,
+    retry,
+  };
 }
 
 /** Loads every page of an endpoint in the background, publishing items as each page arrives. `complete`: every item arrived. */

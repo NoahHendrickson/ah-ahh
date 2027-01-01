@@ -4,6 +4,7 @@ import { QueuePanel } from './components/QueuePanel';
 import { paneWidths, Resizer } from './components/Resizer';
 import { ErrorScreen, LoadingScreen, SetupScreen, SignInScreen } from './components/Screens';
 import { Sidebar } from './components/Sidebar';
+import { ToolbarSlot } from './components/Toolbar';
 import { LibraryProvider } from './library';
 import { initMusicKit, mk, OWN_KEY_SETUP, PLAY_STARTED, preloadMusicKit } from './musickit';
 import { NavigationProvider, useNav } from './navigation';
@@ -101,6 +102,7 @@ function Shell() {
   }, []);
   const { pageKey } = useNav();
   const scroller = useRef<HTMLElement>(null);
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null);
   // Set once; the resizers change these on the element directly while dragging.
   const [widths] = useState(paneWidths);
 
@@ -113,13 +115,15 @@ function Shell() {
     <div className={`app platform-${window.ahahh?.platform} ${queueOpen ? 'with-queue' : ''}`} style={widths}>
       <Sidebar />
       <Resizer pane="sidebar" />
-      {/* Window drag strip over the top of <main> (same grid cell) rather than inside it,
-          so the scrolling content can fade out beneath it in glass mode. */}
-      <div className="topbar drag" />
+      {/* The page's toolbar, and a window drag strip. Over the top of <main> (same grid cell) rather
+          than inside it, so the scrolling content can fade out beneath it. */}
+      <div className="topbar drag" ref={setToolbar} />
       <main className="main" ref={scroller}>
         {/* Re-keyed per page so each page plays its enter animation. */}
         <div key={pageKey} className="page-enter">
-          <View />
+          <ToolbarSlot value={toolbar}>
+            <View />
+          </ToolbarSlot>
         </div>
       </main>
       <QueuePanel open={queueOpen} />

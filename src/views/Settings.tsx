@@ -1,7 +1,8 @@
 import { Check, Copy, ExternalLink } from '../icons';
-import { useEffect, useRef, useState } from 'react';
-import { applyAppearance } from '../appearance';
+import { useEffect, useState } from 'react';
+import { Toolbar } from '../components/Toolbar';
 import { useAsync, useUpdateStatus } from '../hooks';
+import { applyTint, savedTint, TINTS } from '../tint';
 
 function CopyField({ value }: { value: string }) {
   const [copied, setCopied] = useState(false);
@@ -24,62 +25,28 @@ function CopyField({ value }: { value: string }) {
   );
 }
 
-function AppearancePanel() {
-  const [prefs, setPrefs] = useState<AhAhhPrefs | null>(null);
-  const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useEffect(() => {
-    void window.ahahh!.getPrefs().then(setPrefs);
-    return () => clearTimeout(saveTimer.current);
-  }, []);
-
-  if (!prefs) return null;
-
-  const update = (patch: Partial<AhAhhPrefs>, saveDelay = 0) => {
-    const next = { ...prefs, ...patch };
-    setPrefs(next);
-    applyAppearance(next);
-    clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => void window.ahahh!.setPrefs({ glass: next.glass, glassTint: next.glassTint }), saveDelay);
-  };
-
+function TintPanel() {
+  const [tint, setTint] = useState(savedTint);
   return (
     <section className="panel">
-      <h2>Appearance</h2>
-      <div className="switch-row">
-        <div>
-          <div>Glass</div>
-          <p className="muted small">
-            {prefs.glassSupported
-              ? 'Frosted, see-through window background.'
-              : 'Needs Windows 11 (version 22H2 or newer).'}
-          </p>
-        </div>
-        <button
-          className={`switch ${prefs.glass && prefs.glassSupported ? 'on' : ''}`}
-          role="switch"
-          aria-checked={prefs.glass}
-          aria-label="Glass"
-          disabled={!prefs.glassSupported}
-          onClick={() => update({ glass: !prefs.glass })}
-        />
-      </div>
-      {prefs.glass && prefs.glassSupported && (
-        <label className="tint-row">
-          Clearer
+      <h2>Button color</h2>
+      <div className="swatches" role="radiogroup" aria-label="Button color">
+        {TINTS.map((t) => (
           <input
-            type="range"
-            className="slider"
-            min={0.15}
-            max={0.95}
-            step={0.01}
-            value={prefs.glassTint}
-            style={{ '--pct': `${((prefs.glassTint - 0.15) / 0.8) * 100}%` } as React.CSSProperties}
-            onChange={(e) => update({ glassTint: Number(e.target.value) }, 300)}
+            key={t}
+            type="radio"
+            name="tint"
+            className="swatch"
+            data-tint={t}
+            title={(t[0].toUpperCase() + t.slice(1)).replace('-', ' ')}
+            checked={t === tint}
+            onChange={() => {
+              applyTint(t);
+              setTint(t);
+            }}
           />
-          Darker
-        </label>
-      )}
+        ))}
+      </div>
     </section>
   );
 }
@@ -172,9 +139,9 @@ export function SettingsView() {
 
   return (
     <div className="page settings">
-      <h1>Settings</h1>
+      <Toolbar title="Settings" />
 
-      <AppearancePanel />
+      <TintPanel />
 
       <section className="panel">
         <h2>Stream overlay</h2>
