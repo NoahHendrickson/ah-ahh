@@ -16,14 +16,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const [playlists, setPlaylists] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>();
-  /** Made since launch: Apple's list can lag behind, so refresh keeps them. */
+  /** Made since launch: Apple's list can lag behind, so refresh keeps them on top. */
   const created = useRef<Resource[]>([]);
 
   const refresh = useCallback(() => {
     setLoading(true);
     all('/v1/me/library/playlists', { limit: 100 })
       .then((items) => {
-        setPlaylists([...created.current.filter((p) => !items.some((i) => i.id === p.id)), ...items]);
+        setPlaylists([...created.current, ...items.filter((i) => !created.current.some((p) => p.id === i.id))]);
         setError(undefined);
       })
       .catch(setError)
