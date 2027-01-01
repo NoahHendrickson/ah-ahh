@@ -1,15 +1,17 @@
-import { Album, Download, Home, Logo, Playlists, Search, Settings, Songs } from '../icons';
-import type { ReactNode } from 'react';
+import { Add, Album, Download, Home, Logo, Playlists, Search, Settings, Songs } from '../icons';
+import { useState, type ReactNode } from 'react';
 import { useUpdateStatus } from '../hooks';
 import { useLibrary } from '../library';
 import { useNav, type Route } from '../navigation';
 import { useProfile } from '../profile';
 import { Avatar } from './Avatar';
+import { NewPlaylistField } from './NewPlaylistField';
 
 export function Sidebar() {
   const { route, navigate } = useNav();
   const { playlists } = useLibrary();
   const profile = useProfile();
+  const [naming, setNaming] = useState(false);
   const updateReady = useUpdateStatus() === 'ready';
 
   const current = (target: Route) => route.view === target.view;
@@ -43,7 +45,21 @@ export function Sidebar() {
         {item({ view: 'albums' }, <Album />, 'Albums')}
         {item({ view: 'playlists' }, <Playlists />, 'Playlists')}
 
-        {playlists.length > 0 && <div className="nav-heading">Playlists</div>}
+        <div className="nav-heading">
+          Playlists
+          <button className="icon-btn" title="New playlist" onClick={() => setNaming(true)}>
+            <Add />
+          </button>
+        </div>
+        {naming && (
+          <NewPlaylistField
+            onCreated={(playlist) => {
+              setNaming(false);
+              navigate({ view: 'collection', item: playlist });
+            }}
+            onCancel={() => setNaming(false)}
+          />
+        )}
         {playlists.map((p) => (
           <button
             key={p.id}

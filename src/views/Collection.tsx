@@ -1,10 +1,11 @@
 import { Add, Check, Play, Shuffle } from '../icons';
 import { useState } from 'react';
 import { Artwork } from '../components/Artwork';
-import { ErrorNote, Spinner } from '../components/Status';
+import { Empty, ErrorNote, Spinner } from '../components/Status';
 import { TrackList } from '../components/TrackList';
 import { useAllPages, useAsync } from '../hooks';
-import { addToLibrary, api, formatTotal, playContainer, playSongs, storefront, type Resource } from '../musickit';
+import { useLibrary } from '../library';
+import { addToLibrary, api, formatTotal, isNotFound, playContainer, playSongs, storefront, type Resource } from '../musickit';
 
 /** Apple's descriptions contain light HTML (<br>, <i>); show them as text. */
 function plainText(html?: string): string | undefined {
@@ -23,7 +24,9 @@ export function CollectionView({ item }: { item: Resource }) {
   const { items: tracks, loading, complete, error: tracksError } = useAllPages(`${base}/tracks`);
 
   const detail = info.data?.data[0] ?? item;
-  const error = info.error ?? tracksError;
+  // Apple can answer 404 for a playlist that was just created; `item` already has its details.
+  const isNew = useLibrary().created.some((p) => p.id === item.id);
+  const error = (isNew && isNotFound(info.error) ? undefined : info.error) ?? tracksError;
   const a = detail.attributes ?? {};
   const totalMs = tracks.reduce((sum, t) => sum + (t.attributes?.durationInMillis ?? 0), 0);
   const year = a.releaseDate?.slice(0, 4);
@@ -69,6 +72,9 @@ export function CollectionView({ item }: { item: Resource }) {
 
       {loading && !tracks.length && <Spinner />}
       {error ? <ErrorNote error={error} /> : null}
+      {kind === 'playlists' && complete && !tracks.length && !error && (
+        <Empty>{a.canEdit ? 'Songs you add from the queue panel show up here. New ones can take a moment.' : 'No songs in this playlist.'}</Empty>
+      )}
       <TrackList
         tracks={tracks}
         showArtwork={kind === 'playlists'}

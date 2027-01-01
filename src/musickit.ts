@@ -239,6 +239,17 @@ export async function addToPlaylist(playlist: Resource, song: SongRef): Promise<
   });
 }
 
+/** Creates a playlist in the user's Apple Music library, optionally starting with a song. */
+export async function createPlaylist(name: string, song?: SongRef): Promise<Resource> {
+  const body = { attributes: { name }, ...(song && { relationships: { tracks: { data: [song] } } }) };
+  const response = await mk().api.music('/v1/me/library/playlists', {}, {
+    fetchOptions: { method: 'POST', body: JSON.stringify(body) },
+  });
+  const playlist = response.data?.data?.[0];
+  if (!playlist) throw new Error('Apple Music didn’t send back the new playlist.');
+  return playlist;
+}
+
 // ---------- Playback helpers ----------
 
 export function toggleShuffle(): void {

@@ -1,4 +1,4 @@
-import { AddToPlaylist, Check, Close, Favorite, Grip, Repeat, RepeatOne, Shuffle } from '../icons';
+import { Add, AddToPlaylist, Check, Close, Favorite, Grip, Repeat, RepeatOne, Shuffle } from '../icons';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { artMesh } from '../artMesh';
@@ -22,6 +22,7 @@ import {
   type SongRef,
 } from '../musickit';
 import { itemAlbum, itemArtist, itemArtwork, itemTitle, useNowPlaying, usePlayer, useQueue } from '../player';
+import { NewPlaylistField } from './NewPlaylistField';
 import { Bars } from './TrackList';
 
 /** How many upcoming songs to render; the rest of the queue still plays. */
@@ -246,7 +247,8 @@ function FavoriteButton({ song }: { song: SongRef }) {
 
 function AddToPlaylistButton({ song, onDone }: { song: SongRef; onDone(message: string): void }) {
   const { playlists } = useLibrary();
-  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState<'closed' | 'list' | 'naming'>('closed');
+  const open = menu !== 'closed';
   const [added, setAdded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const editable = playlists.filter((p) => p.attributes?.canEdit);
@@ -254,9 +256,9 @@ function AddToPlaylistButton({ song, onDone }: { song: SongRef; onDone(message: 
   useEffect(() => {
     if (!open) return;
     const close = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+      if (!ref.current?.contains(e.target as Node)) setMenu('closed');
     };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu('closed');
     document.addEventListener('pointerdown', close);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -265,14 +267,20 @@ function AddToPlaylistButton({ song, onDone }: { song: SongRef; onDone(message: 
     };
   }, [open]);
 
+  const nameOf = (playlist: Resource) => playlist.attributes?.name?.trim() ?? 'playlist';
+
+  const showAdded = (playlist: Resource) => {
+    setAdded(true);
+    setTimeout(() => setAdded(false), 1500);
+    onDone(`Added to ${nameOf(playlist)}`);
+  };
+
   const add = async (playlist: Resource) => {
-    setOpen(false);
-    const name = playlist.attributes?.name?.trim() ?? 'playlist';
+    setMenu('closed');
+    const name = nameOf(playlist);
     try {
       await addToPlaylist(playlist, song);
-      setAdded(true);
-      setTimeout(() => setAdded(false), 1500);
-      onDone(`Added to ${name}`);
+      showAdded(playlist);
     } catch (err) {
       onDone(`Couldn’t add to ${name}: ${errorMessage(err)}`);
     }
@@ -280,12 +288,25 @@ function AddToPlaylistButton({ song, onDone }: { song: SongRef; onDone(message: 
 
   return (
     <div className="menu-anchor" ref={ref}>
-      <button className={`icon-btn ${open ? 'active' : ''}`} title="Add to Playlist" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className={`icon-btn ${open ? 'active' : ''}`} title="Add to Playlist" aria-expanded={open} onClick={() => setMenu(open ? 'closed' : 'list')}>
         {added ? <Check /> : <AddToPlaylist />}
       </button>
       {open && (
         <div className="menu" role="menu">
-          {editable.length === 0 && <p className="muted small menu-empty">No playlists you can add to.</p>}
+          {menu === 'naming' ? (
+            <NewPlaylistField
+              song={song}
+              onCreated={(playlist) => {
+                setMenu('closed');
+                showAdded(playlist);
+              }}
+              onCancel={() => setMenu('list')}
+            />
+          ) : (
+            <button className="menu-item menu-new" role="menuitem" onClick={() => setMenu('naming')}>
+              <Add /> New Playlist…
+            </button>
+          )}
           {editable.map((playlist) => (
             <button key={playlist.id} className="menu-item" role="menuitem" onClick={() => void add(playlist)}>
               {playlist.attributes?.name}
