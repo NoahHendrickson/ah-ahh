@@ -57,7 +57,8 @@ export function NewPlaylistField({ song, onCreated, onCancel }: Props) {
             if (!busy) onCancel();
           }}
         />
-        <button className="icon-btn" title="Create playlist" disabled={!trimmed || busy}>
+        {/* Leaves focus in the input, so Escape while creating still goes to it. */}
+        <button className="icon-btn" title="Create playlist" disabled={!trimmed || busy} onMouseDown={(e) => e.preventDefault()}>
           <Check />
         </button>
       </div>
