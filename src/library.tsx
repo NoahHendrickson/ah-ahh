@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
-import { all, type Resource } from './musickit';
+import { all, createPlaylist as create, type Resource, type SongRef } from './musickit';
 
 interface Library {
   playlists: Resource[];
   loading: boolean;
   error?: unknown;
   refresh(): void;
+  createPlaylist(name: string, song?: SongRef): Promise<Resource>;
 }
 
 const LibraryContext = createContext<Library | null>(null);
@@ -29,7 +30,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
 
   useEffect(refresh, [refresh]);
 
-  return <LibraryContext.Provider value={{ playlists, loading, error, refresh }}>{children}</LibraryContext.Provider>;
+  // Listed from Apple's reply rather than a refresh: a new playlist can take a while to show up in the library.
+  const createPlaylist = useCallback(async (name: string, song?: SongRef) => {
+    const playlist = await create(name, song);
+    setPlaylists((current) => [playlist, ...current]);
+    return playlist;
+  }, []);
+
+  return <LibraryContext.Provider value={{ playlists, loading, error, refresh, createPlaylist }}>{children}</LibraryContext.Provider>;
 }
 
 export function useLibrary(): Library {

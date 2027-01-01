@@ -9,7 +9,7 @@ inside Electron (the same approach as Cider), which Windows doesn't treat as pro
 playback.
 
 **Features:** your library (songs, albums, playlists), full Apple Music search, artist
-pages, play/shuffle/repeat/queue, "Play next", add to library, Windows media keys and the
+pages, play/shuffle/repeat/queue, "Play next", add to library, new playlists, Windows media keys and the
 media flyout, and a live **"Now Playing" overlay for OBS**.
 
 ---

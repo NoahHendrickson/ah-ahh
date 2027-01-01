@@ -335,12 +335,58 @@ button:disabled {
 }
 
 .nav-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin: 18px 10px 6px;
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-3);
+}
+
+/* Taller than the text: negative margins keep every heading the same height. */
+.nav-heading .icon-btn {
+  width: 24px;
+  height: 24px;
+  margin: -6px -4px -6px 0;
+}
+
+/* Naming a new playlist, in the sidebar or the add-to-playlist menu. */
+.new-playlist-field {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.new-playlist-field:focus-within {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.new-playlist-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+
+.new-playlist-field .icon-btn {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.new-playlist p {
+  margin: 6px 12px;
 }
 
 .nav-item {
@@ -1183,12 +1229,14 @@ button:disabled {
   text-overflow: ellipsis;
 }
 
-.menu-item:hover {
-  background: var(--surface-hover);
+.menu-new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.menu-empty {
-  margin: 6px 8px;
+.menu-item:hover {
+  background: var(--surface-hover);
 }
 
 .queue-row {
