@@ -433,38 +433,6 @@ button:disabled {
   margin: -6px -4px -6px 0;
 }
 
-/* Naming a new playlist, in the sidebar or the add-to-playlist menu. */
-.new-playlist-field {
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 2px 0 10px;
-  border-radius: 999px;
-  background: var(--fill);
-  box-shadow: var(--glass);
-}
-
-.new-playlist-field input {
-  flex: 1;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-}
-
-.new-playlist-field .icon-btn {
-  flex: none;
-  width: 24px;
-  height: 24px;
-}
-
-.new-playlist p {
-  margin: 6px 12px;
-}
-
 .nav-item {
   display: flex;
   align-items: center;
@@ -1052,22 +1020,21 @@ button:disabled {
   height: 30%;
 }
 
-/* ---------- Search field ---------- */
+/* ---------- Text fields ---------- */
 
-.search-field {
+/* Glass pills: search, and naming a new playlist (in the sidebar or the add-to-playlist menu). */
+.search-field,
+.new-playlist-field {
   display: flex;
   align-items: center;
-  gap: 6px;
   height: 28px;
-  /* Right padding centres the round clear button in the pill's end cap. */
-  padding: 0 3px 0 9px;
   border-radius: 999px;
   background: var(--fill);
   box-shadow: var(--glass);
-  color: var(--text-2);
 }
 
-.search-field input {
+.search-field input,
+.new-playlist-field input {
   flex: 1;
   min-width: 0;
   padding: 0;
@@ -1078,6 +1045,13 @@ button:disabled {
   font: inherit;
 }
 
+.search-field {
+  gap: 6px;
+  /* Right padding centres the round clear button in the pill's end cap. */
+  padding: 0 3px 0 9px;
+  color: var(--text-2);
+}
+
 .search-field input::placeholder {
   color: var(--text-2);
 }
@@ -1085,6 +1059,20 @@ button:disabled {
 .search-field .icon-btn {
   width: 22px;
   height: 22px;
+}
+
+.new-playlist-field {
+  padding: 0 2px 0 10px;
+}
+
+.new-playlist-field .icon-btn {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.new-playlist p {
+  margin: 6px 12px;
 }
 
 /* A glass tile where artwork would be, when nothing is playing (player bar and queue). */

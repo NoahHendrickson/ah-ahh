@@ -247,7 +247,9 @@ export async function createPlaylist(name: string, song?: SongRef): Promise<Reso
   const response = await mk().api.music('/v1/me/library/playlists', {}, {
     fetchOptions: { method: 'POST', body: JSON.stringify(body) },
   });
-  return response.data.data[0];
+  const playlist = response.data?.data?.[0];
+  if (!playlist) throw new Error('Apple Music didn’t send back the new playlist.');
+  return playlist;
 }
 
 // ---------- Playback helpers ----------
