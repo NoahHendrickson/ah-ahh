@@ -1,8 +1,9 @@
-import { Add, Check, Play, PlayNext } from '../icons';
+import { Add, AddToPlaylist, Check, Play, PlayNext } from '../icons';
 import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { addToLibrary, formatTime, playNext, type Resource } from '../musickit';
+import { addToLibrary, formatTime, playNext, trackRef, type Resource } from '../musickit';
 import { useNowPlaying } from '../player';
 import { Artwork } from './Artwork';
+import { useSongMenu } from './SongMenu';
 
 interface Props {
   tracks: Resource[];
@@ -76,12 +77,15 @@ const TrackRow = memo(function TrackRow({ track, index, number, current, playing
   const unavailable = !a.playParams;
   const isCatalog = !track.type.startsWith('library-');
   const play = () => onPlay(index);
+  const openMenu = useSongMenu();
+  const menu = (e: React.MouseEvent<HTMLElement>) => openMenu(e, { song: trackRef(track), track, play });
 
   return (
     <div
       className={`track ${current ? 'current' : ''} ${unavailable ? 'unavailable' : ''}`}
       style={{ '--i': index } as React.CSSProperties}
       onDoubleClick={unavailable ? undefined : play}
+      onContextMenu={unavailable ? undefined : menu}
     >
       <div className="track-lead">
         {number !== undefined ? (
@@ -110,15 +114,20 @@ const TrackRow = memo(function TrackRow({ track, index, number, current, playing
         <div className="track-artist">{a.artistName}</div>
       </div>
       {showAlbum && <div className="track-album">{a.albumName}</div>}
-      <div className="track-actions">
+      <div className="track-actions" onDoubleClick={(e) => e.stopPropagation()}>
         {!unavailable && (
           <button className="icon-btn" title="Play next" onClick={() => void playNext(track)}>
             <PlayNext />
           </button>
         )}
+        {!unavailable && (
+          <button className="icon-btn" title="Add to Playlist" onClick={menu}>
+            <AddToPlaylist />
+          </button>
+        )}
         {isCatalog && track.type === 'songs' && (
           <button
-            className="icon-btn"
+            className="icon-btn track-add"
             title={added ? 'Added to library' : 'Add to library'}
             disabled={added}
             onClick={() => addToLibrary(track).then(() => setAdded(true))}

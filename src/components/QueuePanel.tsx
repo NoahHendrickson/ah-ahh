@@ -1,13 +1,10 @@
-import { Add, AddToPlaylist, Check, Close, Favorite, Grip, Queue, Repeat, RepeatOne, Shuffle } from '../icons';
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { AddToPlaylist, Close, Favorite, Grip, Queue, Repeat, RepeatOne, Shuffle } from '../icons';
+import { useEffect, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { artMesh } from '../artMesh';
 import { useAsync } from '../hooks';
-import { useLibrary } from '../library';
 import {
-  addToPlaylist,
   cycleRepeat,
-  errorMessage,
   FAVORITE_CHANGED,
   isFavorite,
   mk,
@@ -18,11 +15,10 @@ import {
   songRef,
   toggleShuffle,
   type MediaItem,
-  type Resource,
   type SongRef,
 } from '../musickit';
 import { itemAlbum, itemArtist, itemArtwork, itemTitle, useNowPlaying, usePlayer, useQueue } from '../player';
-import { NewPlaylistField } from './NewPlaylistField';
+import { useSongMenu } from './SongMenu';
 import { Bars } from './TrackList';
 
 /** How many upcoming songs to render; the rest of the queue still plays. */
@@ -30,6 +26,7 @@ const MAX_UPCOMING = 50;
 
 /** Stays mounted while closed so it can slide in and out (see .queue in styles.css). */
 export function QueuePanel({ open }: { open: boolean }) {
+  const openMenu = useSongMenu();
   const { item, isPlaying } = useNowPlaying();
   const { items, position } = useQueue();
   const start = Math.max(position + 1, 0);
@@ -52,7 +49,7 @@ export function QueuePanel({ open }: { open: boolean }) {
    * and `start` would no longer point at the same songs.
    */
   const startDrag = (e: ReactPointerEvent<HTMLDivElement>, from: number) => {
-    if (e.button !== 0 || (e.target as Element).closest('button')) return;
+    if (e.button !== 0 || e.ctrlKey || (e.target as Element).closest('button')) return;
     const row = e.currentTarget;
     const scroller = row.closest<HTMLElement>('.queue-inner')!;
     const height = row.offsetHeight;
@@ -149,6 +146,7 @@ export function QueuePanel({ open }: { open: boolean }) {
                   lifted={drag?.from === i}
                   shift={drag && i !== drag.from ? (i > drag.from && i <= drag.to ? -1 : i < drag.from && i >= drag.to ? 1 : 0) : 0}
                   onClick={() => void mk().changeToMediaAtIndex(start + i)}
+                  onContextMenu={(e) => openMenu(e, { song: songRef(entry), play: () => void mk().changeToMediaAtIndex(start + i) })}
                   onRemove={() => removeFromQueue(start + i)}
                   onPointerDown={(e) => startDrag(e, i)}
                 />
@@ -182,14 +180,7 @@ function NowPlayingCard({ item, playing, visible }: { item: MediaItem; playing: 
   const meshArt = itemArtwork(item, 24);
   const { data: mesh } = useAsync(() => (meshArt ? artMesh(meshArt) : Promise.reject()), [meshArt]);
   const song = songRef(item);
-  // Set by the add-to-playlist menu: what happened, shown briefly under the buttons.
-  const [notice, setNotice] = useState('');
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => setNotice(''), 2500);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const openMenu = useSongMenu();
 
   return (
     <div className="now-card">
@@ -216,10 +207,11 @@ function NowPlayingCard({ item, playing, visible }: { item: MediaItem; playing: 
       </div>
       <div className="now-card-actions">
         <FavoriteButton song={song} />
-        <AddToPlaylistButton song={song} onDone={setNotice} />
+        <button className="icon-btn" title="Add to Playlist" onClick={(e) => openMenu(e, { song })}>
+          <AddToPlaylist />
+        </button>
         <PlaybackModeButtons />
       </div>
-      {notice && <p className="now-card-notice muted small">{notice}</p>}
     </div>
   );
 }
@@ -264,79 +256,6 @@ function FavoriteButton({ song }: { song: SongRef }) {
   );
 }
 
-function AddToPlaylistButton({ song, onDone }: { song: SongRef; onDone(message: string): void }) {
-  const { playlists } = useLibrary();
-  const [menu, setMenu] = useState<'closed' | 'list' | 'naming'>('closed');
-  const open = menu !== 'closed';
-  const [added, setAdded] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const editable = playlists.filter((p) => p.attributes?.canEdit);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (!ref.current?.contains(e.target as Node)) setMenu('closed');
-    };
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenu('closed');
-    document.addEventListener('pointerdown', close);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', close);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
-
-  const nameOf = (playlist: Resource) => playlist.attributes?.name?.trim() ?? 'playlist';
-
-  const showAdded = (playlist: Resource) => {
-    setAdded(true);
-    setTimeout(() => setAdded(false), 1500);
-    onDone(`Added to ${nameOf(playlist)}`);
-  };
-
-  const add = async (playlist: Resource) => {
-    setMenu('closed');
-    const name = nameOf(playlist);
-    try {
-      await addToPlaylist(playlist, song);
-      showAdded(playlist);
-    } catch (err) {
-      onDone(`Couldn’t add to ${name}: ${errorMessage(err)}`);
-    }
-  };
-
-  return (
-    <div className="menu-anchor" ref={ref}>
-      <button className={`icon-btn ${open ? 'active' : ''}`} title="Add to Playlist" aria-expanded={open} onClick={() => setMenu(open ? 'closed' : 'list')}>
-        {added ? <Check /> : <AddToPlaylist />}
-      </button>
-      {open && (
-        <div className="menu" role="menu">
-          {menu === 'naming' ? (
-            <NewPlaylistField
-              song={song}
-              onCreated={(playlist) => {
-                setMenu('closed');
-                showAdded(playlist);
-              }}
-              onCancel={() => setMenu('list')}
-            />
-          ) : (
-            <button className="menu-item menu-new" role="menuitem" onClick={() => setMenu('naming')}>
-              <Add /> New Playlist…
-            </button>
-          )}
-          {editable.map((playlist) => (
-            <button key={playlist.id} className="menu-item" role="menuitem" onClick={() => void add(playlist)}>
-              {playlist.attributes?.name}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function PlaybackModeButtons() {
   const { shuffle, repeat } = usePlayer();
   return (
@@ -362,16 +281,18 @@ interface RowProps {
   /** Slid a row up (-1) or down (1) to make room for the dragged row. */
   shift: number;
   onClick(): void;
+  onContextMenu?(e: ReactMouseEvent<HTMLElement>): void;
   onRemove(): void;
   onPointerDown(e: ReactPointerEvent<HTMLDivElement>): void;
 }
 
-function QueueRow({ title, artist, art, order = 0, lifted, shift, onClick, onRemove, onPointerDown }: RowProps) {
+function QueueRow({ title, artist, art, order = 0, lifted, shift, onClick, onContextMenu, onRemove, onPointerDown }: RowProps) {
   return (
     <div
       className={`queue-row ${lifted ? 'lifted' : ''}`}
       style={{ '--i': order, '--shift': shift } as CSSProperties}
       onDoubleClick={onClick}
+      onContextMenu={onContextMenu}
       onPointerDown={onPointerDown}
       title="Double-click to play, drag to reorder"
     >
