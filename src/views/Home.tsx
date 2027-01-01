@@ -24,7 +24,7 @@ export function HomeView() {
 
   return (
     <div className="page">
-      <h1 className="drag">{greeting()}</h1>
+      <h1>{greeting()}</h1>
       {loading && !data && <Spinner />}
       {error ? <ErrorNote error={error} /> : null}
       {data && (

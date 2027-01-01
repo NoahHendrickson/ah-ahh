@@ -215,10 +215,12 @@ button:disabled {
   align-items: center;
   gap: 6px;
   height: var(--titlebar);
+  /* Enough to drag the window by on pages with no toolbar. */
+  min-height: 28px;
   padding: 0 20px;
 }
 
-/* Pages with no toolbar (home, albums, artists) start near the top, as far down as they are in from the
+/* Pages with no toolbar (home, an album, an artist) start near the top, as far down as they are in from the
    side. Not on Windows, whose window buttons need the strip. */
 .app:not(.platform-win32):has(.topbar:empty) {
   --titlebar: 12px;
