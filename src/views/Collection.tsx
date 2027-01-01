@@ -71,7 +71,7 @@ export function CollectionView({ item }: { item: Resource }) {
       {loading && !tracks.length && <Spinner />}
       {error ? <ErrorNote error={error} /> : null}
       {kind === 'playlists' && complete && !tracks.length && !error && (
-        <Empty>{a.canEdit ? 'No songs yet. Play a song, then use Add to Playlist in the queue panel.' : 'No songs in this playlist.'}</Empty>
+        <Empty>{a.canEdit ? 'No songs yet. Add the playing song from the queue panel; it can take a moment to show up here.' : 'No songs in this playlist.'}</Empty>
       )}
       <TrackList
         tracks={tracks}

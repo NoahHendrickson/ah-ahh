@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { all, createPlaylist as create, type Resource, type SongRef } from './musickit';
 
 interface Library {
@@ -16,12 +16,14 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   const [playlists, setPlaylists] = useState<Resource[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>();
+  /** Made since launch: Apple's list can lag behind, so refresh keeps them. */
+  const created = useRef<Resource[]>([]);
 
   const refresh = useCallback(() => {
     setLoading(true);
     all('/v1/me/library/playlists', { limit: 100 })
       .then((items) => {
-        setPlaylists(items);
+        setPlaylists([...created.current.filter((p) => !items.some((i) => i.id === p.id)), ...items]);
         setError(undefined);
       })
       .catch(setError)
@@ -33,6 +35,7 @@ export function LibraryProvider({ children }: { children: ReactNode }) {
   // Listed from Apple's reply rather than a refresh: a new playlist can take a while to show up in the library.
   const createPlaylist = useCallback(async (name: string, song?: SongRef) => {
     const playlist = await create(name, song);
+    created.current.unshift(playlist);
     setPlaylists((current) => [playlist, ...current]);
     return playlist;
   }, []);
