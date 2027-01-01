@@ -873,7 +873,7 @@ button:disabled {
 /* Narrow page: titles get the room. */
 @container page (max-width: 480px) {
   .tracks.tracks > * {
-    grid-template-columns: var(--thumb) minmax(0, 1fr) 28px 44px;
+    grid-template-columns: var(--thumb) minmax(0, 1fr) 56px 44px;
   }
 
   .tracks .track-album {
@@ -1672,7 +1672,8 @@ button:disabled {
 .swatches {
   display: grid;
   grid-template-columns: repeat(9, 24px);
-  gap: 12px;
+  /* Closer together when the panel is narrow. */
+  gap: 12px min(12px, (100% - 9 * 24px) / 8);
 }
 
 .swatch {
@@ -1686,9 +1687,10 @@ button:disabled {
   cursor: pointer;
 }
 
+/* A shadow, leaving the outline to show keyboard focus around it. */
 .swatch:checked {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
+  outline-offset: 5px;
+  box-shadow: var(--glass-tinted), 0 0 0 2px var(--panel), 0 0 0 4px var(--text);
 }
 
 /* ---------- Full-screen states ---------- */

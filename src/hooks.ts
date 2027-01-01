@@ -33,10 +33,12 @@ export function usePaged(path: string, pageSize = 100) {
   const [total, setTotal] = useState<number>();
   const busy = useRef(false);
 
-  const loadMore = useCallback(async () => {
-    if (busy.current || next === null) return;
+  // Stops at an error, keeping its place, until told to `retry`.
+  const loadMore = useCallback(async (retry = false) => {
+    if (busy.current || next === null || (error && !retry)) return;
     busy.current = true;
     setLoading(true);
+    setError(undefined);
     try {
       const result = next ? await page(next) : await page(path, { limit: pageSize });
       setItems((prev) => [...prev, ...result.data]);
@@ -44,25 +46,17 @@ export function usePaged(path: string, pageSize = 100) {
       setTotal((t) => result.meta?.total ?? t);
     } catch (err) {
       setError(err);
-      setNext(null);
     } finally {
       busy.current = false;
       setLoading(false);
     }
-  }, [next, path, pageSize]);
+  }, [next, error, path, pageSize]);
 
   useEffect(() => {
     if (next === undefined) void loadMore();
   }, [next, loadMore]);
 
-  /** Starts over from the first page (after an error). */
-  const retry = useCallback(() => {
-    setItems([]);
-    setError(undefined);
-    setNext(undefined);
-  }, []);
-
-  return { items, total, loading, error, done: next === null, loadMore, retry };
+  return { items, total, loading, error, done: next === null, loadMore };
 }
 
 /** For comparing text: ignores case and accents ("beyonce" finds "Beyoncé"). */
@@ -89,7 +83,7 @@ const SHOWN = 100;
  * all has, Apple's own library search fills in matches from the rest of it.
  */
 export function useLibrarySection(kind: 'songs' | 'albums') {
-  const { items, total, loading, error, done, loadMore, retry } = usePaged(`/v1/me/library/${kind}`);
+  const { items, total, loading, error, done, loadMore } = usePaged(`/v1/me/library/${kind}`);
   const [input, setInput] = useState('');
   // Typing stays smooth: the list catches up when there's time.
   const query = useDeferredValue(input.trim());
@@ -126,14 +120,14 @@ export function useLibrarySection(kind: 'songs' | 'albums') {
   const matches = useMatches(everything, query);
 
   const sentinel = useOnVisible(() => {
-    if (shown < matches.length) setShown(shown + SHOWN);
-    else void loadMore();
+    // Always makes room, so a page that arrives while this is still in view shows up.
+    setShown(shown + SHOWN);
+    if (shown >= matches.length) void loadMore();
   });
 
   const search = (value: string) => {
     setInput(value);
     setShown(SHOWN);
-    sentinel.current?.closest('.main')?.scrollTo({ top: 0 });
   };
 
   return {
@@ -147,10 +141,10 @@ export function useLibrarySection(kind: 'songs' | 'albums') {
     sentinel,
     total,
     // Steady through a search, rather than blinking off between pages.
-    loading: loading || (!!query && !done),
+    loading: loading || (!!query && !done && !error),
     error,
     done,
-    retry,
+    retry: () => void loadMore(true),
   };
 }
 

@@ -31,6 +31,11 @@ interface SearchFieldProps {
 /** Ctrl/Cmd+F jumps to it; Escape clears it, then leaves it. */
 export function SearchField({ value, onChange, placeholder, autoFocus }: SearchFieldProps) {
   const input = useRef<HTMLInputElement>(null);
+  const change = (text: string) => {
+    onChange(text);
+    // New results start at the top.
+    document.querySelector('.main')?.scrollTo({ top: 0 });
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -52,10 +57,10 @@ export function SearchField({ value, onChange, placeholder, autoFocus }: SearchF
         aria-label={placeholder}
         spellCheck={false}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => {
           if (e.key !== 'Escape') return;
-          if (value) onChange('');
+          if (value) change('');
           else e.currentTarget.blur();
         }}
       />
@@ -64,7 +69,7 @@ export function SearchField({ value, onChange, placeholder, autoFocus }: SearchF
           className="icon-btn"
           title="Clear"
           onClick={() => {
-            onChange('');
+            change('');
             input.current?.focus();
           }}
         >

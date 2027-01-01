@@ -1,5 +1,5 @@
 import { Add, Check, Play, PlayNext } from '../icons';
-import { memo, useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { addToLibrary, formatTime, playNext, type Resource } from '../musickit';
 import { useNowPlaying } from '../player';
 import { Artwork } from './Artwork';
@@ -16,7 +16,10 @@ export function TrackList({ tracks, onPlay, showArtwork = false, showAlbum = tru
   const { ids: playingIds, isPlaying } = useNowPlaying();
   // Stable across renders so memoized rows only re-render when their own flags change.
   const latestOnPlay = useRef(onPlay);
-  latestOnPlay.current = onPlay;
+  // Once the rows are on screen: a search renders ahead, while the old rows can still be clicked.
+  useLayoutEffect(() => {
+    latestOnPlay.current = onPlay;
+  });
   const play = useCallback((index: number) => latestOnPlay.current(index), []);
 
   if (!tracks.length) return null;
